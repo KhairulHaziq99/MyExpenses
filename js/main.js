@@ -4,7 +4,8 @@ import { loadTransactions } from "./storage.js";
 
 import {
     addTransaction,
-    deleteTransaction
+    deleteTransaction,
+    editTransaction
 } from "./transaction.js";
 
 import { updateDashboard } from "./dashboard.js";
@@ -13,6 +14,9 @@ import { updateDashboard } from "./dashboard.js";
 // LOAD EXISTING TRANSACTIONS
 
 let transactions = loadTransactions();
+
+// TRACK WHICH TRANSACTION IS BEING EDITED
+let editingTransactionId = null;
 
 
 // OPEN TRANSACTION FORM
@@ -23,17 +27,20 @@ function openTransactionForm() {
 
     if (form.style.display === "block") {
 
-        form.style.display = "none";
+        closeTransactionForm();
 
     } else {
 
-        form.style.display = "block";
+        editingTransactionId = null;
+
+        document.getElementById("addTransactionForm").reset();
 
         document.getElementById("date").value =
             new Date().toLocaleDateString("en-CA");
 
-    }
+        form.style.display = "block";
 
+    }
 }
 
 
@@ -43,10 +50,61 @@ function closeTransactionForm() {
 
     document.getElementById("transactionForm").style.display = "none";
 
+    editingTransactionId = null;
+
+    document.getElementById("addTransactionForm").reset();
+
 }
 
 
-// SAVE NEW TRANSACTION
+// OPEN EDIT TRANSACTION FORM
+
+function handleEditTransaction(id) {
+
+    const transaction = transactions.find(
+        transaction => transaction.id === id
+    );
+
+    if (!transaction) {
+        alert("Transaction not found.");
+        return;
+    }
+
+    // REMEMBER TRANSACTION ID
+    editingTransactionId = id;
+
+    // FILL FORM WITH EXISTING DATA
+    document.getElementById("type").value =
+        transaction.type;
+
+    document.getElementById("amount").value =
+        transaction.amount;
+
+    document.getElementById("category").value =
+        transaction.category;
+
+    document.getElementById("date").value =
+        transaction.date;
+
+    document.getElementById("description").value =
+        transaction.description || "";
+
+    // OPEN FORM
+    document.getElementById("transactionForm").style.display = "block";
+
+    // CHANGE BUTTON TEXT
+    const saveButton = document.querySelector(
+        '#addTransactionForm button[type="submit"]'
+    );
+
+    if (saveButton) {
+        saveButton.textContent = "Save Changes";
+    }
+
+}
+
+
+// SAVE NEW OR EDITED TRANSACTION
 
 function saveTransaction(event) {
 
@@ -79,17 +137,10 @@ function saveTransaction(event) {
         alert("Please enter a valid amount and date.");
 
         return;
-
     }
 
 
-    // CREATE TRANSACTION OBJECT
-
-    const transaction = {
-
-        id: crypto.randomUUID
-            ? crypto.randomUUID()
-            : Date.now().toString() + Math.random(),
+    const transactionData = {
 
         type: type,
 
@@ -104,18 +155,44 @@ function saveTransaction(event) {
     };
 
 
-    // SAVE TRANSACTION
-
     try {
 
-        transactions = addTransaction(transactions, transaction);
+        if (editingTransactionId !== null) {
+
+            // UPDATE EXISTING TRANSACTION
+
+            transactions = editTransaction(
+                transactions,
+                editingTransactionId,
+                transactionData
+            );
+
+        } else {
+
+            // ADD NEW TRANSACTION
+
+            const transaction = {
+
+                id: crypto.randomUUID
+                    ? crypto.randomUUID()
+                    : Date.now().toString() + Math.random(),
+
+                ...transactionData
+
+            };
+
+            transactions = addTransaction(
+                transactions,
+                transaction
+            );
+
+        }
 
     } catch (error) {
 
         alert("Unable to save transaction.");
 
         return;
-
     }
 
 
@@ -126,11 +203,23 @@ function saveTransaction(event) {
 
     // RESET FORM
 
-    document.getElementById("addTransactionForm").reset();
+    const wasEditing = editingTransactionId !== null;
 
     closeTransactionForm();
 
-    alert("Transaction saved successfully!");
+    const saveButton = document.querySelector(
+        '#addTransactionForm button[type="submit"]'
+    );
+
+    if (saveButton) {
+        saveButton.textContent = "Save Transaction";
+    }
+
+    alert(
+        wasEditing
+            ? "Transaction updated successfully!"
+            : "Transaction saved successfully!"
+    );
 
 }
 
@@ -156,7 +245,6 @@ function handleDeleteTransaction(id) {
         alert("Unable to delete transaction.");
 
         return;
-
     }
 
     refreshDashboard();
@@ -168,7 +256,11 @@ function handleDeleteTransaction(id) {
 
 function refreshDashboard() {
 
-    updateDashboard(transactions, handleDeleteTransaction);
+    updateDashboard(
+        transactions,
+        handleDeleteTransaction,
+        handleEditTransaction
+    );
 
 }
 

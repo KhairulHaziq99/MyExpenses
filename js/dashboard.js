@@ -10,7 +10,7 @@ export function formatMoney(amount) {
 
 
 // UPDATE DASHBOARD
-export function updateDashboard(transactions, onDelete) {
+export function updateDashboard(transactions, onDelete, onEdit) {
 
     let income = 0;
     let expense = 0;
@@ -50,13 +50,13 @@ export function updateDashboard(transactions, onDelete) {
 
 
     // DISPLAY TRANSACTIONS
-    displayTransactions(transactions, onDelete);
+    displayTransactions(transactions, onDelete, onEdit);
 
 }
 
 
 // DISPLAY TRANSACTION HISTORY
-export function displayTransactions(transactions, onDelete) {
+export function displayTransactions(transactions, onDelete, onEdit) {
 
     const transactionList =
         document.getElementById("transactionList");
@@ -109,10 +109,12 @@ export function displayTransactions(transactions, onDelete) {
         info.appendChild(details);
 
 
-        // TRANSACTION AMOUNT
+        // RIGHT SECTION
         const right = document.createElement("div");
         right.style.textAlign = "right";
 
+
+        // TRANSACTION AMOUNT
         const amount = document.createElement("div");
         amount.className = "transaction-amount";
 
@@ -123,6 +125,29 @@ export function displayTransactions(transactions, onDelete) {
         amount.textContent =
             (transaction.type === "income" ? "+" : "-") +
             formatMoney(transaction.amount);
+
+
+        // BUTTON CONTAINER
+        const buttonContainer = document.createElement("div");
+
+        buttonContainer.style.display = "flex";
+        buttonContainer.style.gap = "8px";
+        buttonContainer.style.marginTop = "8px";
+        buttonContainer.style.justifyContent = "flex-end";
+
+
+        // EDIT BUTTON
+        const editButton = document.createElement("button");
+
+        editButton.type = "button";
+        editButton.className = "edit-btn";
+        editButton.textContent = "Edit";
+
+        editButton.addEventListener("click", function() {
+
+            onEdit(transaction.id);
+
+        });
 
 
         // DELETE BUTTON
@@ -139,9 +164,14 @@ export function displayTransactions(transactions, onDelete) {
         });
 
 
+        // ADD BUTTONS
+        buttonContainer.appendChild(editButton);
+        buttonContainer.appendChild(deleteButton);
+
+
         // BUILD TRANSACTION ITEM
         right.appendChild(amount);
-        right.appendChild(deleteButton);
+        right.appendChild(buttonContainer);
 
         item.appendChild(info);
         item.appendChild(right);

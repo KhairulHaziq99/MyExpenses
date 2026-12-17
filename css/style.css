@@ -147,3 +147,19 @@
         .cancel-btn:hover {
             background: #4b5563;
         }
+
+        /* EDIT BUTTON */
+
+        .edit-btn {
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            padding: 6px 12px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        .edit-btn:hover {
+            background: #1d4ed8;
+        }
